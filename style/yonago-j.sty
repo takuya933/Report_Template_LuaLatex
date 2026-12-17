@@ -74,6 +74,24 @@
 \RequirePackage{graphicx}
 \RequirePackage{xurl}
 \RequirePackage{etoolbox}
+\RequirePackage{changepage}
+
+% 本文
+% \begin{indentblock} ~ \end{indentblock} で作成
+% 変数indentは半角スペースいくつ分を常に開けるか
+\directlua{
+    indent = 2
+}
+
+\newenvironment{indentblock}{%
+    \begin{adjustwidth}{\directlua{tex.sprint(indent)}em}{0pt}%
+    \setlength{\parindent}{1\zw}%
+    \setlength{\parskip}{0pt}%
+    \hspace*{\parindent}\ignorespaces
+}{%
+    \par
+    \end{adjustwidth}%
+}
 
 % Word の 1 pt = TeX の 1 bp = 1/72 inch。和文の縮小を明示的に解除する。
 % 各区分で先頭から利用可能な書体を一つ選ぶ。
