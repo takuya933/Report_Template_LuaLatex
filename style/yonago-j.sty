@@ -1,0 +1,261 @@
+% yonago-j.sty  |  UTF-8  |  LuaLaTeX + ltjsarticle
+% 米子高専 情報システムコース「レポートの書き方」（2023年4月10日版）用
+% 非公式。資料は Word での作成を指定。提出時は担当教職員の指示を優先。
+%
+% このファイルを main.tex と同じフォルダに置き，次の例を main.tex に記入。
+% ビルド方法  latexmk -lualatex main.tex
+% 提出名      Jコースでの通し番号-学籍番号-氏名-題目名.pdf（半角ハイフン）
+%
+% \documentclass{ltjsarticle}
+% \usepackage{yonago-j}
+% \title{抵抗の電流電圧特性}
+% \author{米子 太郎}
+% \date{2026年12月17日}      % 提出年月日。省略時はコンパイル日
+% \Jsetup{number=07,id=12345,experiment={2026年12月10日},
+%         group={第2班},members={米子 太郎，山田 花子，佐藤 一郎}}
+% \begin{document}
+% \maketitle
+% \section{目的}
+% 抵抗の両端の電圧と電流との関係を調べる．
+% \section{実験結果}
+% 測定値を\Jtabref{tab:iv}に示す．
+% \begin{Jtable}{測定結果}{tab:iv}
+%   \begin{tabular}{rr}
+%     \hline 電圧 [V] & 電流 [mA] \\ \hline
+%     1.00 & 10.0 \\ 2.00 & 20.0 \\ \hline
+%   \end{tabular}
+% \end{Jtable}
+% \section{考察}
+% 測定結果はオームの法則\cite{book}と整合する．
+% \begin{thebibliography}{9}
+%   \bibitem{book} \JBook{著者名}{書名}{}{pp.61--63}{出版社}{2025}
+%   \bibitem{web} \JWeb{}{ページ名}{管理者名}{https://example.org/a_b}{2026年12月17日参照}
+% \end{thebibliography}
+% \end{document}
+%
+% 通常の課題は \Jsetup{number=07,id=12345} だけでよい。
+% 個人実験は experiment，班実験はさらに group と members を指定する。
+% 図の例（graphicx 読込済み）。横幅の指定で画像内の文字も拡縮される点に注意。
+%   \begin{Jfigure}[htbp]{測定回路}{fig:circuit}
+%     \includegraphics[width=.7\linewidth]{circuit.pdf}
+%   \end{Jfigure}
+% 本文からは \Jfigref{fig:circuit} を使用。標準 figure/table も使用可能。
+% その場合，図は内容の後，表は内容の前に \caption{...}\label{...} を置く。
+% \section，\subsection，\subsubsection を章・節・項に使う。
+% である調，表記，図表への言及，引用の区別，記載内容は執筆者が確認する。
+%
+% パッケージオプション（併用可）
+%   strictfonts    指定外フォントへの代替をエラーにする。提出前の確認用。
+%   keepmarks      「、。」の自動変換を停止。部分的な停止は \Jliteral{...}。
+%   例  \usepackage[strictfonts]{yonago-j}
+% 使用書体はログの "yonago-j fonts" で確認。数式は数式用書体で組む。
+% TeX Live の日本語環境（LuaTeX-ja，原ノ味フォント）と xurl が必要。
+
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{yonago-j}[2026/12/17 v1.0 Yonago KOSEN J-course reports]
+\RequirePackage{iftex}
+\RequireLuaTeX
+\@ifclassloaded{ltjsarticle}{}{%
+  \PackageError{yonago-j}{This package requires ltjsarticle}
+    {Start with \string\documentclass{ltjsarticle}.}%
+  \endinput}
+\newif\ifYJ@strict
+\newif\ifYJ@marks
+\YJ@markstrue
+\DeclareOption{strictfonts}{\YJ@stricttrue}
+\DeclareOption{keepmarks}{\YJ@marksfalse}
+\ProcessOptions\relax
+
+\RequirePackage{fix-cm}
+% amsmath の離散サイズ指定を避け，大型演算子も本文サイズに合わせる。
+\@ifpackageloaded{amsmath}{}{\PassOptionsToPackage{cmex10}{amsmath}}
+\RequirePackage{luatexja-fontspec}
+\RequirePackage{geometry}
+\RequirePackage{graphicx}
+\RequirePackage{xurl}
+\RequirePackage{etoolbox}
+
+% Word の 1 pt = TeX の 1 bp = 1/72 inch。和文の縮小を明示的に解除する。
+% 各区分で先頭から利用可能な書体を一つ選ぶ。
+\newcommand*\YJ@choose[4]{%
+  \let#1\@empty
+  \@for\YJ@candidate:=#2\do{%
+    \ifx#1\@empty
+      \IfFontExistsTF{\YJ@candidate}{\let#1\YJ@candidate}{}%
+    \fi}%
+  \ifx#1\@empty
+    \ifYJ@strict
+      \PackageError{yonago-j}{Required font missing: #3}
+        {Install a permitted font (#2) or omit strictfonts for a draft.}%
+    \fi
+    #4%
+    \PackageWarningNoLine{yonago-j}{Non-standard font for #3: #1}%
+  \fi}
+\YJ@choose\YJ@mincho{Yu Mincho,BIZ UDMincho,MS Mincho,BIZ UDPMincho,MS PMincho}%
+  {Japanese body}{\def\YJ@mincho{HaranoAjiMincho-Regular.otf}}
+\YJ@choose\YJ@gothic{Yu Gothic,BIZ UDGothic,MS Gothic,BIZ UDPGothic,MS PGothic}%
+  {Japanese headings}{\def\YJ@gothic{HaranoAjiGothic-Medium.otf}}
+\YJ@choose\YJ@serif{Times New Roman}{Latin body}{%
+  \IfFontExistsTF{TeX Gyre Termes}{\def\YJ@serif{TeX Gyre Termes}}%
+    {\IfFontExistsTF{Liberation Serif}{\def\YJ@serif{Liberation Serif}}%
+      {\def\YJ@serif{Latin Modern Roman}}}}
+\YJ@choose\YJ@sans{Arial}{Latin headings}{%
+  \IfFontExistsTF{TeX Gyre Heros}{\def\YJ@sans{TeX Gyre Heros}}%
+    {\IfFontExistsTF{Liberation Sans}{\def\YJ@sans{Liberation Sans}}%
+      {\def\YJ@sans{Latin Modern Sans}}}}
+\typeout{yonago-j fonts (body): \YJ@mincho\space / \YJ@serif}
+\typeout{yonago-j fonts (headings): \YJ@gothic\space / \YJ@sans}
+\setmainfont{\YJ@serif}
+\setsansfont{\YJ@sans}
+\setmainjfont[Scale=1]{\YJ@mincho}
+\ifdefstring{\YJ@gothic}{HaranoAjiGothic-Medium.otf}%
+  {\setsansjfont[Scale=1,BoldFont=HaranoAjiGothic-Bold.otf]{\YJ@gothic}}%
+  {\setsansjfont[Scale=1]{\YJ@gothic}}
+
+% 本文とフッター
+\renewcommand{\normalsize}{%
+  \@setfontsize\normalsize{10.5bp}{17bp}%
+  \abovedisplayskip=9bp plus 3bp minus 3bp
+  \belowdisplayskip=\abovedisplayskip
+  \abovedisplayshortskip=0bp plus 3bp
+  \belowdisplayshortskip=6bp plus 3bp minus 2bp
+  \let\@listi\@listI}
+\normalsize
+\geometry{a4paper,margin=15mm,nohead,footskip=8mm,ignorefoot,onecolumn}
+\setlength{\parindent}{1\zw}
+\setlength{\parskip}{0pt}
+\pagestyle{plainfoot}
+\raggedbottom
+
+% 入力行を直接置換せず，組版される字形だけを変換する。
+% ファイル名，ラベルの照合，コメントなどは入力どおりに保つ。
+\newattribute\YJ@keep
+\edef\YJ@keepID{\number\allocationnumber}
+\newcommand{\Jliteral}[1]{{\YJ@keep=1\relax#1}}
+\ifYJ@marks
+  \directlua{
+    local keep = \YJ@keepID
+    local glyph = node.id("glyph")
+    local function convert(head)
+      for n in node.traverse_id(glyph,head) do
+        if not node.has_attribute(n,keep) then
+          if n.char == 0x3001 then n.char = 0xFF0C
+          elseif n.char == 0x3002 then n.char = 0xFF0E end
+        end
+      end
+      return head
+    end
+    for _,cb in ipairs({"pre_linebreak_filter","hpack_filter"}) do
+      luatexbase.add_to_callback(cb,convert,"yonago-j.marks")
+      luatexbase.declare_callback_rule(cb,"yonago-j.marks","before",
+        "luaotfload.node_processor")
+    end
+  }
+  \AddToHook{env/verbatim/begin}{\YJ@keep=1\relax}
+  \AddToHook{env/verbatim*/begin}{\YJ@keep=1\relax}
+\fi
+
+% 表紙。本文と分けて A4 四辺 32 mm，ページ番号なし。
+\def\YJ@number{}\def\YJ@id{}\def\YJ@experiment{}\def\YJ@group{}\def\YJ@members{}
+\define@key{YJ}{number}{\def\YJ@number{#1}}
+\define@key{YJ}{id}{\def\YJ@id{#1}}
+\define@key{YJ}{experiment}{\def\YJ@experiment{#1}}
+\define@key{YJ}{group}{\def\YJ@group{#1}}
+\define@key{YJ}{members}{\def\YJ@members{#1}}
+\newcommand{\Jsetup}[1]{\setkeys{YJ}{#1}}
+\date{\number\year 年\number\month 月\number\day 日}
+\newcommand*\YJ@check[2]{%
+  \ifdefempty{#1}{\PackageWarningNoLine{yonago-j}{Missing cover field: #2}}{}}
+\newcommand{\YJ@row}[2]{%
+  \ifdefempty{#2}{}{%
+    \noindent\parbox[t]{48mm}{\raggedleft #1\strut}\hspace{8mm}%
+    \parbox[t]{\dimexpr\linewidth-56mm\relax}{\raggedright\strut#2\strut}%
+    \par\vspace{3mm}}}
+\renewcommand{\maketitle}{%
+  \YJ@check{\YJ@number}{number}\YJ@check{\YJ@id}{id}%
+  \YJ@check{\@date}{date}\YJ@check{\@author}{author}\YJ@check{\@title}{title}%
+  \ifboolexpr{test {\ifdefempty{\YJ@group}} and test {\ifdefempty{\YJ@members}}}{}{%
+    \YJ@check{\YJ@group}{group}\YJ@check{\YJ@members}{members}%
+    \YJ@check{\YJ@experiment}{experiment}}%
+  \newgeometry{margin=32mm,nohead,nofoot}%
+  \pagenumbering{roman}\thispagestyle{empty}%
+  \begingroup
+    \normalfont\sffamily\gtfamily\parindent=0pt
+    \null\vfill
+    {\centering\fontsize{21bp}{32bp}\selectfont\@title\par}%
+    \vspace{10mm}\hrule height .5pt
+    \vspace{13mm}%
+    \fontsize{12bp}{20bp}\selectfont
+    \YJ@row{実施年月日}{\YJ@experiment}%
+    \YJ@row{提出年月日}{\@date}%
+    \vspace{4mm}%
+    \YJ@row{Jコースでの通し番号}{\YJ@number}%
+    \YJ@row{学籍番号}{\YJ@id}%
+    \YJ@row{氏名}{\@author}%
+    \YJ@row{班名}{\YJ@group}%
+    \YJ@row{班員}{\YJ@members}%
+    \vfill\null
+  \endgroup
+  \restoregeometry
+  \pagenumbering{arabic}\pagestyle{plainfoot}%
+  \normalfont\normalsize\parindent=1\zw\relax}
+
+% 章・節・項。ltjsarticle は見出し前の空きが正なら直後の段落も字下げする。
+\setcounter{secnumdepth}{3}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\newcommand*\YJ@heading{\normalfont\normalsize\sffamily\gtfamily\bfseries}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {14bp plus 3bp minus 2bp}{5bp}{\YJ@heading}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {9bp plus 2bp minus 2bp}{3bp}{\YJ@heading}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
+  {6bp plus 2bp minus 1bp}{2bp}{\YJ@heading}}
+
+% 浮動体の本文とキャプション。標準の figure/table にも適用。
+\newcommand*\YJ@floatfont{\normalfont\normalsize\sffamily\gtfamily}
+\AddToHook{cmd/@floatboxreset/after}{\YJ@floatfont\centering}
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\thetable}{\arabic{table}}
+\renewcommand{\fnum@figure}{\figurename\nobreakspace\thefigure}
+\renewcommand{\fnum@table}{\tablename\nobreakspace\thetable}
+\def\YJ@tabletype{table}
+\long\def\@makecaption#1#2{%
+  \ifx\@captype\YJ@tabletype\else\vskip 5bp\fi
+  {\YJ@floatfont\centering\noindent #1\hspace{1\zw}#2\par}%
+  \ifx\@captype\YJ@tabletype\vskip 5bp\fi}
+\NewDocumentEnvironment{Jfigure}{O{htbp} m m}
+  {\begin{figure}[#1]\def\YJ@afterfig{\caption{#2}\label{#3}}}
+  {\par\YJ@afterfig\end{figure}}
+\NewDocumentEnvironment{Jtable}{O{htbp} m m}
+  {\begin{table}[#1]\caption{#2}\label{#3}}
+  {\end{table}}
+\newcommand{\Jfigref}[1]{\figurename\nobreakspace\ref{#1}}
+\newcommand{\Jtabref}[1]{\tablename\nobreakspace\ref{#1}}
+
+% 参考文献。標準の \bibitem と \cite を使う。空欄は {} とすると区切りも省略。
+% 著者・編者は資料掲載順で最大3名を半角の「, 」で区切り，必要時は「他」を付ける。
+% 書籍    \JBook{著者}{書名}{編者}{章番号またはpp.始--終}{発行所}{発行年}
+% Web     \JWeb{著者}{タイトル}{サイト管理者}{URL}{公開年月または参照年月日}
+% URL は短縮せず，% や _ もそのまま入力する。第4引数は改行しない。
+% その他  \bibitem{キー} に続けて直接記述。非リンクの URL は \Jurl{...}。
+\renewcommand{\refname}{参考文献}
+\renewcommand{\@biblabel}[1]{[#1]}
+\renewcommand{\@cite}[2]{[#1\if@tempswa , #2\fi]}
+\AddToHook{env/thebibliography/begin}{%
+  \normalfont\normalsize\setlength{\labelsep}{\fontdimen2\font}%
+  \YJ@keep=1\relax}
+\DeclareUrlCommand\Jurl{\urlstyle{same}}
+\newcommand{\YJ@field}[1]{\ifblank{#1}{}{\YJ@sep#1\def\YJ@sep{,\space}}}
+\newcommand{\YJ@work}[2]{%
+  \let\YJ@sep\@empty\YJ@field{#1}\ifblank{#2}{}{\YJ@field{「#2」}}}
+\newcommand{\JBook}[6]{%
+  \begingroup\YJ@work{#1}{#2}\YJ@field{#3}\YJ@field{#4}%
+  \YJ@field{#5}\YJ@field{#6}.\endgroup}
+\NewDocumentCommand{\JWeb}{m m m v m}{%
+  \begingroup\YJ@work{#1}{#2}\YJ@field{#3}%
+  \ifblank{#4}{}{\YJ@field{\Jurl{#4}}}\YJ@field{#5}.\endgroup}
+\endinput
